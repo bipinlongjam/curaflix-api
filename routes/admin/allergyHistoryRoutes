@@ -1,0 +1,16 @@
+const express = require("express");
+const router = express.Router();
+
+const {
+  addAllergyHistory,
+  getAllergyHistoryByUser,
+  updateAllergyHistory,
+  deleteAllergyHistory
+} = require("../../controllers/admin/allergyHistoryController");
+
+router.post("/add", addAllergyHistory);
+router.get("/get/:userId", getAllergyHistoryByUser);
+router.put("/update/:id", updateAllergyHistory);
+router.delete("/:id", deleteAllergyHistory);
+
+module.exports = router;
