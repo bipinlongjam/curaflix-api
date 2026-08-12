@@ -62,3 +62,40 @@ exports.openMessage = async (req, res) => {
     });
   }
 };
+
+exports.deleteMessage = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Check if message exists
+    const [rows] = await db.query(
+      `SELECT id FROM contact_messages WHERE id = ?`,
+      [id]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "Message not found",
+      });
+    }
+
+    // Delete message
+    await db.query(
+      `DELETE FROM contact_messages WHERE id = ?`,
+      [id]
+    );
+
+    return res.json({
+      success: true,
+      message: "Message deleted successfully",
+    });
+  } catch (err) {
+    console.error("Delete message error:", err);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete message",
+    });
+  }
+};

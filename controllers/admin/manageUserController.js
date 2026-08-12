@@ -61,13 +61,55 @@ exports.deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
 
-    await db.query("DELETE FROM users WHERE id = ?", [id]);
+    // Check user exists
+    const [user] = await db.query(
+      "SELECT id FROM users WHERE id = ?",
+      [id]
+    );
 
-    res.json({ success: true, message: "User deleted successfully" });
+    if (user.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    // Delete child records first
+
+    // Payments
+    await db.query(
+      "DELETE FROM payments WHERE user_id = ?",
+      [id]
+    );
+
+    // User demographics
+    await db.query(
+      "DELETE FROM user_demographics WHERE user_id = ?",
+      [id]
+    );
+
+    // Add more child tables here if they exist
+    // await db.query("DELETE FROM appointments WHERE user_id = ?", [id]);
+    // await db.query("DELETE FROM medical_records WHERE user_id = ?", [id]);
+
+    // Finally delete user
+    await db.query(
+      "DELETE FROM users WHERE id = ?",
+      [id]
+    );
+
+    res.json({
+      success: true,
+      message: "User deleted successfully"
+    });
 
   } catch (err) {
     console.error("ADMIN DELETE USER ERROR:", err);
-    res.status(500).json({ message: "Server error" });
+
+    res.status(500).json({
+      success: false,
+      message: err.message
+    });
   }
 };
 
@@ -165,6 +207,7 @@ exports.updateUser = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
 exports.createUser = async (req, res) => {
   console.log(req.body, "require body");
   try {

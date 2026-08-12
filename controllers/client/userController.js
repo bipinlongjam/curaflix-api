@@ -75,22 +75,34 @@ exports.loginUser = async (req, res) => {
   try {
     const { phone, password } = req.body;
 
-    if (!phone || !password)
-      return res.status(400).json({ message: "Phone and password required" });
+    if (!phone || !password) {
+      return res.status(400).json({
+        message: "Phone and password required",
+      });
+    }
 
-    const [rows] = await db.query("SELECT * FROM users WHERE phone = ?", [
-      phone,
-    ]);
+    const [rows] = await db.query(
+      "SELECT * FROM users WHERE phone = ?",
+      [phone]
+    );
 
-    if (rows.length === 0)
-      return res.status(404).json({ message: "User not found" });
+    if (rows.length === 0) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
 
     const user = rows[0];
 
     const valid = await bcrypt.compare(password, user.password);
-    if (!valid) return res.status(401).json({ message: "Invalid password" });
 
-    // Create JWT Token
+    if (!valid) {
+      return res.status(401).json({
+        message: "Invalid password",
+      });
+    }
+
+    // Create JWT
     const token = jwt.sign(
       {
         id: user.id,
@@ -99,29 +111,28 @@ exports.loginUser = async (req, res) => {
         role: "patient",
       },
       process.env.JWT_SECRET,
-      { expiresIn: "7d" },
+      {
+        expiresIn: "7d",
+      }
     );
+
+    // Remove sensitive/unnecessary fields
+    const {
+      password: _password,
+      personadded,
+      ...userData
+    } = user;
 
     res.json({
       message: "Login successful",
       token,
-      user: {
-        id: user.id,
-        full_name: user.full_name,
-        phone: user.phone,
-        email: user.email,
-        patientId: user.patientId,
-        photo: user.photo,
-        gender: user.gender,
-        age: user.age,
-        subscription: user.subscription,
-        subscription_start: user.subscription_start,
-        subscription_end: user.subscription_end,
-      },
+      user: userData,
     });
   } catch (err) {
     console.error("LOGIN ERROR:", err);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({
+      message: "Server error",
+    });
   }
 };
 
@@ -192,24 +203,39 @@ exports.getUserById = async (req, res) => {
     const { id } = req.params;
 
     if (!id) {
-      return res.status(400).json({ message: "User ID is required" });
+      return res.status(400).json({
+        message: "User ID is required",
+      });
     }
 
     const [rows] = await db.query(
-      "SELECT id, full_name, phone, email, patientId, photo, gender, age, subscription, subscription_start, subscription_end FROM users WHERE id = ?",
-      [id],
+      "SELECT * FROM users WHERE id = ?",
+      [id]
     );
 
     if (rows.length === 0) {
-      return res.status(404).json({ message: "User not found" });
+      return res.status(404).json({
+        message: "User not found",
+      });
     }
+
+    const user = rows[0];
+
+    // Remove sensitive/internal fields
+    const {
+      password,
+      personadded,
+      ...userData
+    } = user;
 
     return res.json({
       success: true,
-      user: rows[0],
+      user: userData,
     });
   } catch (err) {
     console.error("FETCH USER ERROR:", err);
-    return res.status(500).json({ message: "Server error" });
+    return res.status(500).json({
+      message: "Server error",
+    });
   }
 };

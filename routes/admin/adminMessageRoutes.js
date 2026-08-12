@@ -4,5 +4,6 @@ const messageController = require("../../controllers/admin/adminmessageControlle
 
 router.get("/get-messages", messageController.getAllMessages);
 router.get("/messages/:id", messageController.openMessage);
+router.delete("/:id", messageController.deleteMessage);
 
 module.exports = router;
